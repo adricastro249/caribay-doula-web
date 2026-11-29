@@ -1,0 +1,280 @@
+/* ============ Doula Caribay · «El viaje» ============ */
+const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const WA = "5491167646717";
+const linkWA = (t) => "https://api.whatsapp.com/send?phone=" + WA + "&text=" + encodeURIComponent(t);
+const guardar = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+const leer = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+let pag = new AbortController();   // escuchas de la página actual (se renuevan al cambiar de página)
+
+/* ---------- sonido: latido + agua. Sigue encendido al cambiar de página ---------- */
+const Sonido = (() => {
+  let ctx, vol, agua, reloj, on = false;
+  const golpe = (t, f, fuerza) => [[f, 1], [f * 2.1, .55]].forEach(([fr, k]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(fr, t); o.frequency.exponentialRampToValueAtTime(fr * .6, t + .14);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(fuerza * k, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .22);
+    o.connect(g).connect(vol); o.start(t); o.stop(t + .28);
+  });
+  const ciclo = () => { if (ctx.state !== "running") return; const t = ctx.currentTime + .05; golpe(t, 78, 1); golpe(t + .28, 66, .65); };
+  function crearAgua() {
+    const n = ctx.sampleRate * 4, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    let u = 0; for (let i = 0; i < n; i++) { u = (u + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = u * 3.2; }
+    const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
+    const ola = ctx.createGain(); ola.gain.value = .045;
+    const lfo = ctx.createOscillator(), p = ctx.createGain(); lfo.frequency.value = .11; p.gain.value = .025; lfo.connect(p).connect(ola.gain);
+    agua = ctx.createGain(); agua.gain.value = 0; s.connect(lp).connect(ola).connect(agua).connect(ctx.destination); s.start(); lfo.start();
+  }
+  // el navegador solo deja sonar después de un toque: si la página se abrió con el sonido encendido, arranca al primer toque
+  const alPrimerToque = () => { const ir = () => { ctx && ctx.resume(); ["pointerdown", "keydown", "touchstart"].forEach((t) => removeEventListener(t, ir, true)); }; ["pointerdown", "keydown", "touchstart"].forEach((t) => addEventListener(t, ir, true)); };
+  function poner(v) {
+    on = v; guardar("caribay-sonido", on ? "1" : "0");
+    $$(".sonar").forEach((b) => b.setAttribute("aria-pressed", String(on)));
+    if (on) {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (!vol) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; vol = ctx.createGain(); vol.gain.value = .9; vol.connect(lp).connect(ctx.destination); crearAgua(); }
+      ctx.resume().then(() => { if (ctx.state !== "running") alPrimerToque(); });
+      if (ctx.state !== "running") alPrimerToque();
+      clearInterval(reloj); reloj = setInterval(ciclo, 1000); ciclo(); agua.gain.setTargetAtTime(1, ctx.currentTime, .8);
+    } else { clearInterval(reloj); agua && agua.gain.setTargetAtTime(0, ctx.currentTime, .4); }
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest(".sonar"); if (b) poner(!on); });
+  return { poner, get on() { return on; } };
+})();
+
+/* ---------- el umbral: entrar a este universo (solo la primera vez) ---------- */
+function umbral() {
+  const u = $("#umbral");
+  if (!u) return;
+  if (leer("caribay-umbral") === "1") { u.remove(); return; }
+  document.body.classList.add("umbral-abierto");
+  const entrar = (conSonido) => {
+    guardar("caribay-umbral", "1");
+    if (conSonido) Sonido.poner(true);
+    document.body.classList.remove("umbral-abierto");
+    document.body.classList.add("entrando");
+    u.classList.add("entra");
+    setTimeout(() => u.remove(), QUIETO ? 0 : 2000);
+  };
+  $("[data-entrar=sonido]", u).addEventListener("click", () => entrar(true));
+  $("[data-entrar=silencio]", u).addEventListener("click", () => entrar(false));
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.contains(u)) entrar(false); }, { signal: pag.signal });
+  setTimeout(() => { const b = $("[data-entrar=sonido]", u); b && b.focus({ preventScroll: true }); }, 3100);
+}
+
+/* ---------- el cordón: sale del ombligo (o del orbe) y se dibuja al bajar ---------- */
+function cordon() {
+  const main = $("main"), inicio = $("[data-cordon-inicio]");
+  const paradas = $$("[data-cordon]");
+  if (!inicio || !paradas.length) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "cordon"); svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = '<defs><clipPath id="revela"><rect x="-50" y="0" width="99999" height="0"/></clipPath></defs><g clip-path="url(#revela)"><path class="base"/><path class="vena"/><path class="giro"/></g><circle class="punta" r="5"/><circle class="nudo-om" r="6"/>';
+  main.prepend(svg);
+  const caminos = $$("path", svg), rect = $("rect", svg), punta = $(".punta", svg), nudoOm = $(".nudo-om", svg);
+  let tabla = [], H = 0;
+  function trazar() {
+    const m = main.getBoundingClientRect(), W = main.clientWidth;
+    H = main.scrollHeight;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.style.height = H + "px";
+    const centro = (el) => { const r = el.getBoundingClientRect(); return [r.left - m.left + r.width / 2, r.top - m.top + r.height / 2]; };
+    const pts = [centro(inicio), ...paradas.map(centro)];
+    nudoOm.setAttribute("cx", pts[0][0]); nudoOm.setAttribute("cy", pts[0][1]); nudoOm.style.display = inicio.classList.contains("ombligo") ? "" : "none";
+    let d = "M" + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+    const om = pts[0], u = Math.min(W, 900) / 900;
+    // un rulo: sale del ombligo hacia la izquierda, se curva y vuelve a bajar
+    d += " C" + (om[0] - 46 * u).toFixed(1) + " " + (om[1] + 4 * u).toFixed(1) + " " + (om[0] - 34 * u).toFixed(1) + " " + (om[1] + 50 * u).toFixed(1) + " " + (om[0] - 18 * u).toFixed(1) + " " + (om[1] + 84 * u).toFixed(1);
+    pts[0] = [om[0] - 18 * u, om[1] + 84 * u];
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], dy = (y1 - y0) * (i === 1 ? .6 : .5), lado = (i % 2 ? 1 : -1) * (main.dataset.curva && i > 1 ? +main.dataset.curva : Math.min(W * .16, 200));
+      d += " C" + (x0 + (i === 1 ? dy * .353 : lado)).toFixed(1) + " " + (y0 + dy).toFixed(1) + " " + (x1 - lado).toFixed(1) + " " + (y1 - dy).toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1);
+    }
+    caminos.forEach((p) => p.setAttribute("d", d));
+    const L = caminos[0].getTotalLength(); tabla = [];
+    for (let s = 0; s <= L; s += 8) { const p = caminos[0].getPointAtLength(s); tabla.push([p.x, p.y]); }
+    mover();
+  }
+  function mover() {
+    const m = main.getBoundingClientRect();
+    const hasta = QUIETO || document.documentElement.dataset.cordonTodo ? H : innerHeight * .78 - m.top;
+    rect.setAttribute("height", Math.max(0, hasta));
+    let ult = null;
+    for (const p of tabla) { if (p[1] <= hasta) ult = p; else break; }
+    if (ult && ult !== tabla[tabla.length - 1]) { punta.setAttribute("cx", ult[0]); punta.setAttribute("cy", ult[1]); punta.style.opacity = 1; }
+    else punta.style.opacity = 0;
+  }
+  const o = { signal: pag.signal };
+  addEventListener("resize", trazar, o); addEventListener("scroll", mover, { ...o, passive: true });
+  addEventListener("load", trazar, o);
+  const ro = new ResizeObserver(trazar); ro.observe(main); pag.signal.addEventListener("abort", () => ro.disconnect());
+  trazar();
+}
+
+/* ---------- menú: claro cuando ya estamos "afuera", en la luz; menú móvil ---------- */
+function menu() {
+  const b = $("#barra");
+  const ver = () => { const luz = $("[data-claro]"); const claro = luz && luz.getBoundingClientRect().top < 64; b.classList.toggle("claro", !!claro); b.classList.toggle("oscuro", !claro); };
+  addEventListener("scroll", ver, { passive: true }); ver();
+  const boton = $(".menu", b);
+  boton.addEventListener("click", () => { const a = !b.classList.contains("abierta"); b.classList.toggle("abierta", a); boton.setAttribute("aria-expanded", String(a)); });
+  b.addEventListener("click", (e) => { if (e.target.closest("nav a")) { b.classList.remove("abierta"); boton.setAttribute("aria-expanded", "false"); } });
+  const arriba = $(".arriba");
+  arriba.addEventListener("click", () => scrollTo({ top: 0, behavior: QUIETO ? "auto" : "smooth" }));
+  addEventListener("scroll", () => { arriba.classList.toggle("ver", scrollY > innerHeight * .8); document.body.classList.toggle("bajo", scrollY > innerHeight * .6); }, { passive: true });
+  return ver;
+}
+
+/* ---------- partículas que flotan como en el líquido amniótico ---------- */
+function motas() {
+  const c = $("#motas"), x = c.getContext("2d");
+  let W, H, lista = [];
+  const crear = () => { const r = devicePixelRatio || 1; W = c.width = innerWidth * r; H = c.height = innerHeight * r;
+    lista = Array.from({ length: Math.round(innerWidth / 22) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2.4 + .6) * r, v: Math.random() * .25 + .05, f: Math.random() * 6.28 })); };
+  function dibujar(t) {
+    const luz = $("[data-claro]");
+    const fin = luz ? luz.getBoundingClientRect().top + scrollY : document.body.scrollHeight;
+    const brillo = Math.max(0, 1 - scrollY / Math.max(1, fin - innerHeight * .5));
+    x.clearRect(0, 0, W, H);
+    if (brillo > 0) lista.forEach((m) => {
+      if (!QUIETO) { m.y -= m.v * (devicePixelRatio || 1); m.x += Math.sin(t / 2400 + m.f) * .25; if (m.y < -10) { m.y = H + 10; m.x = Math.random() * W; } }
+      const g = x.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 4);
+      g.addColorStop(0, "rgba(255,214,189," + (.55 * brillo) + ")"); g.addColorStop(1, "rgba(255,214,189,0)");
+      x.fillStyle = g; x.beginPath(); x.arc(m.x, m.y, m.r * 4, 0, 6.29); x.fill();
+    });
+    if (!QUIETO) requestAnimationFrame(dibujar);
+  }
+  addEventListener("resize", crear); crear(); requestAnimationFrame(dibujar);
+}
+
+/* ---------- ¿en qué parte del viaje estás? ---------- */
+function donde() {
+  const caja = $("#donde"), datos = $("#datos-viaje");
+  if (!caja || !datos) return;
+  const { servicios: S, recursos: R } = JSON.parse(datos.textContent), res = $("#resultado");
+  const fijo = {
+    embarazo: { sup: "Tu embarazo", tit: "Prepararte con información y confianza", msg: "Hola Caribay, estoy embarazada y me gustaría conversar sobre tu acompañamiento." },
+    parto: { sup: "Se acerca tu parto", tit: "Un nacimiento acompañado, con respeto y calma", msg: "Hola Caribay, se acerca mi parto y me gustaría conversar sobre tu acompañamiento." },
+    posparto: { sup: "Tu posparto", tit: "Un espacio de escucha en esta nueva etapa", msg: "Hola Caribay, ya nació mi bebé y me gustaría conversar sobre tu acompañamiento en el posparto." },
+  };
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function mostrar(et, info) {
+    $$(".op", caja).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.etapa === et)));
+    const s = S[et] || {};
+    const recs = R.filter((r) => !r.etapa || r.etapa === et);
+    res.innerHTML = '<div class="tarjeta"><span class="sup">' + esc(info.sup) + "</span><h3>" + esc(info.tit) + '</h3><div class="grid"><div><p>' + esc(s.texto) + '</p><ul class="puntos">' +
+      (s.incluye || []).slice(0, 5).map((i) => "<li>" + esc(i) + "</li>").join("") + "</ul></div>" +
+      (recs.length ? '<div class="recs"><h4>Para este momento</h4>' + recs.map((r) => '<a href="' + esc(r.enlace) + '" target="_blank" rel="noopener">' + esc(r.titulo) + "</a>").join("") + "</div>" : "<div></div>") +
+      '</div><div class="acc"><a class="btn" target="_blank" rel="noopener" href="' + esc(linkWA(info.msg)) + '">Escríbeme por WhatsApp</a><a class="btn-o" href="#' + et + '">Ver esta etapa del viaje</a></div></div>';
+    res.hidden = false;
+    if (!QUIETO) res.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  $$(".op", caja).forEach((b) => b.addEventListener("click", () => mostrar(b.dataset.etapa, fijo[b.dataset.etapa])));
+  const fpp = $("#fpp", caja);
+  fpp.addEventListener("change", () => {
+    if (!fpp.value) return;
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const dias = Math.round((new Date(fpp.value + "T00:00:00") - hoy) / 864e5);
+    if (dias > 300) return;
+    if (dias > 28) { const sem = Math.max(1, Math.round(40 - dias / 7)); mostrar("embarazo", { ...fijo.embarazo, sup: "Semana " + sem + " de tu embarazo", msg: "Hola Caribay, estoy en la semana " + sem + " de embarazo y me gustaría conversar sobre tu acompañamiento." }); }
+    else if (dias >= 0) { const sem = Math.round(40 - dias / 7); mostrar("parto", { ...fijo.parto, sup: "Semana " + sem + ": tu parto está cerca", msg: "Hola Caribay, estoy en la semana " + sem + " y se acerca mi parto. Me gustaría conversar sobre tu acompañamiento." }); }
+    else { const s = Math.max(1, Math.round(-dias / 7)); mostrar("posparto", { ...fijo.posparto, sup: "Tu bebé tiene " + s + (s === 1 ? " semana" : " semanas"), msg: "Hola Caribay, mi bebé nació hace " + s + (s === 1 ? " semana" : " semanas") + " y me gustaría conversar sobre tu acompañamiento en el posparto." }); }
+  });
+}
+
+/* ---------- el linaje: tocar a cada mujer para escuchar su voz ---------- */
+function linaje() {
+  const caja = $("#linaje");
+  if (!caja) return;
+  const voz = $("#voz");
+  $$(".nodo", caja).forEach((n) => n.addEventListener("click", () => {
+    $$(".nodo", caja).forEach((o) => o.setAttribute("aria-pressed", String(o === n)));
+    const d = n.dataset;
+    voz.innerHTML = "<blockquote>«" + d.frase + "»</blockquote>" + (d.nacimiento ? "<small>" + d.nombre + " · " + d.nacimiento + "</small>" : "<small>" + d.nombre + "</small>") +
+      (d.enlace ? '<a class="btn-o" href="' + d.enlace + '" target="_blank" rel="noopener">Leer capítulo</a>' : "");
+  }));
+}
+
+/* ---------- historias: tarjetas que abren el relato completo en un lector ---------- */
+function historias() {
+  const lector = $("#lector");
+  if (!lector) return;
+  const ids = $$("template[data-historia]").map((t) => t.dataset.historia);
+  let actual = 0;
+  function abrir(id) {
+    actual = Math.max(0, ids.indexOf(id));
+    const t = $('template[data-historia="' + ids[actual] + '"]');
+    $(".lector-cuerpo", lector).innerHTML = t.innerHTML;
+    $(".lector-sig", lector).hidden = ids.length < 2;
+    $(".lector-sig span", lector).textContent = $('template[data-historia="' + ids[(actual + 1) % ids.length] + '"]').dataset.titulo;
+    if (!lector.open) lector.showModal();
+    lector.scrollTop = 0;
+    history.replaceState(history.state, "", "#" + ids[actual]);
+  }
+  const cerrar = () => { lector.close(); history.replaceState(history.state, "", location.pathname); };
+  $$("[data-abrir]").forEach((b) => b.addEventListener("click", () => abrir(b.dataset.abrir)));
+  $(".lector-x", lector).addEventListener("click", cerrar);
+  $(".lector-sig", lector).addEventListener("click", () => abrir(ids[(actual + 1) % ids.length]));
+  lector.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); });
+  lector.addEventListener("click", (e) => { if (e.target === lector) cerrar(); });
+  const h = location.hash.slice(1);
+  if (ids.includes(h)) abrir(h);
+}
+
+/* ---------- pasar de página: se cierra hacia el vientre y se vuelve a entrar ---------- */
+const cortina = (() => {
+  const c = document.createElement("div");
+  c.id = "cortina"; c.setAttribute("aria-hidden", "true"); c.innerHTML = '<span class="punto"></span>';
+  document.addEventListener("DOMContentLoaded", () => document.body.appendChild(c));
+  const espera = (ms) => new Promise((r) => setTimeout(r, QUIETO ? 0 : ms));
+  return {
+    async cerrar() { c.className = "cerrando"; await espera(520); },
+    async abrir() { c.className = "abriendo"; await espera(900); c.className = ""; },
+  };
+})();
+
+function iniciarPagina() {
+  pag.abort(); pag = new AbortController();
+  umbral(); cordon(); donde(); linaje(); historias();
+}
+
+/* navegación suave (en la web publicada): cambia solo el contenido, así el sonido no se corta */
+const SUAVE = /^https?:$/.test(location.protocol) && "fetch" in window;
+let verMenu = () => {};
+async function irA(url, empujar = true) {
+  await cortina.cerrar();
+  try {
+    const r = await fetch(url, { credentials: "same-origin" });
+    if (!r.ok) throw 0;
+    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    document.title = doc.title;
+    const dm = $('meta[name="description"]', doc); if (dm) $('meta[name="description"]').setAttribute("content", dm.content);
+    $("main").replaceWith(document.adoptNode($("main", doc)));
+    $("#nav").innerHTML = $("#nav", doc).innerHTML;
+    if (empujar) history.pushState({ suave: 1 }, "", url);
+    const destino = location.hash && document.getElementById(location.hash.slice(1));
+    scrollTo(0, 0);
+    iniciarPagina(); verMenu();
+    $$(".sonar").forEach((b) => b.setAttribute("aria-pressed", String(Sonido.on)));
+    if (destino && !destino.matches("template")) destino.scrollIntoView();
+    $("main").focus({ preventScroll: true });
+  } catch (e) { location.href = url; return; }
+  cortina.abrir();
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]");
+  if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin || !/\.html$/.test(u.pathname) || (u.pathname === location.pathname && u.hash)) return;
+  e.preventDefault();
+  if (SUAVE) irA(u.href);
+  else { guardar("caribay-pasa", "1"); cortina.cerrar().then(() => (location.href = u.href)); }
+});
+addEventListener("popstate", () => { if (SUAVE) irA(location.href, false); });
+
+document.addEventListener("DOMContentLoaded", () => {
+  verMenu = menu(); motas(); iniciarPagina();
+  if (leer("caribay-sonido") === "1" && !$("#umbral")) Sonido.poner(true);
+  if (leer("caribay-pasa") === "1") { guardar("caribay-pasa", "0"); $("#cortina").className = "cerrado"; requestAnimationFrame(() => cortina.abrir()); }
+});

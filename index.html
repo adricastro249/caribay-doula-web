@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doula Caribay · Acompañamiento en embarazo, parto y posparto</title>
+<meta name="description" content="Acompañamiento de doula en embarazo, parto y posparto con información, presencia y respeto. GBA + CABA zona norte, presencial y online.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" sizes="48x48" href="img/icono-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icono-192.png">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<link rel="stylesheet" href="css/viaje.css?v=202611242200">
+</head>
+<body>
+<canvas id="motas" aria-hidden="true"></canvas>
+<header class="barra oscuro" id="barra">
+  <a class="logo" href="index.html" aria-label="Doula Caribay, inicio"><img src="img/firma.webp" alt="Doula Caribay"></a>
+  <nav id="nav" aria-label="Principal"><a href="index.html" aria-current="page">Inicio</a><a href="sobre-mi.html">Sobre mí</a><a href="acompanamiento.html">Acompañamiento</a><a href="historias.html">Historias</a><a href="recursos.html">Recursos</a><a href="preguntas.html">Preguntas</a></nav>
+  <a class="cta" href="https://api.whatsapp.com/send?phone=5491167646717&text=Hola%20Caribay%2C%20me%20gustar%C3%ADa%20conversar%20sobre%20tu%20acompa%C3%B1amiento." target="_blank" rel="noopener">Escríbeme</a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir menú"><i></i><i></i></button>
+</header>
+<main tabindex="-1">
+<script type="application/json" id="datos-viaje">{"servicios": {"embarazo": {"texto": "Comenzamos conociéndonos. Conversamos sobre tu embarazo, tus expectativas, tus dudas y aquello que necesitas de mi acompañamiento. Los encuentros nos permiten prepararnos para el nacimiento, conocer herramientas de confort, conversar sobre diferentes escenarios y trabajar sobre tus preferencias.", "incluye": ["Preparación para el nacimiento", "Información sobre intervenciones y procedimientos habituales", "Movimiento y posiciones", "Herramientas de confort", "Respiración y relajación", "Preferencias para el nacimiento", "Rol de la persona que te acompañará", "Preparación para el posparto"]}, "parto": {"texto": "Estoy allí para acompañarte de manera continua, ofreciéndote presencia, sostén emocional y físico, herramientas de confort e información. Siempre respetando tus decisiones y el trabajo del equipo que está a cargo de tu atención. La doula no interviene en las decisiones clínicas ni reemplaza al equipo de salud.", "incluye": ["Presencia y escucha", "Movimiento y cambios de posición", "Respiración", "Masajes y contrapresión", "Herramientas de confort", "Acompañamiento a la persona que está contigo", "Información para ayudarte a comprender las opciones que se presenten", "Respeto y sostén de tus decisiones"]}, "posparto": {"texto": "El nacimiento marca el comienzo de una nueva etapa. Durante el posparto puedo ofrecerte un espacio de escucha y acompañamiento mientras atraviesas los cambios físicos, emocionales y cotidianos de este período. Cuando sea necesario, también puedo orientarte hacia profesionales o recursos especializados.", "incluye": ["Adaptación a la nueva etapa", "Recuperación y autocuidado", "Alimentación y descanso", "Primeros días con el bebé", "Lactancia inicial", "Emociones y experiencias relacionadas con el nacimiento", "Organización de la red de apoyo", "Dudas y necesidades que puedan surgir"]}}, "recursos": [{"titulo": "Técnicas ancestrales de recuperación posparto", "enlace": "https://drive.google.com/file/d/1jDZ-2aNRcHK9U8pgUqdH0okvJIBAVTNH/view", "etapa": "posparto"}, {"titulo": "Guía de posiciones de lactancia y cuidados", "enlace": "https://drive.google.com/file/d/16FePsRlorbBJOuQs7gy-pIatT6RXAJXS/view", "etapa": ""}, {"titulo": "Guía de lactancia tras cesárea", "enlace": "https://drive.google.com/file/d/1wYpDSO5zQwIkFFs9mteqn1KmCfAaw5AP/view", "etapa": ""}]}</script>
+<div id="umbral" role="dialog" aria-modal="true" aria-label="Bienvenida">
+  <div class="punto" aria-hidden="true"></div>
+  <div class="txt">
+    <p>Antes de nacer, todo empieza aquí.</p>
+    <p>Un latido. Agua tibia. Una voz que acompaña.</p>
+    <div class="acc"><button class="btn" type="button" data-entrar="sonido">Entrar con sonido</button><button class="btn-o" type="button" data-entrar="silencio">Entrar en silencio</button></div>
+  </div>
+</div>
+
+<section class="vientre" aria-labelledby="titulo">
+  <div class="txt">
+    <span class="cuando">Doula profesional certificada</span>
+    <h1 id="titulo"><span class="uno">Tu experiencia importa.</span> <span class="dos">Tu voz también.</span></h1>
+    <p class="baja">Acompañamiento para vivir el embarazo, parto y posparto con información, presencia y respeto.</p>
+    <div class="acc">
+      <a class="btn" href="#viaje">Empezar el viaje</a>
+      <button class="escucha sonar" type="button" aria-pressed="false"><i aria-hidden="true"></i><span>Escuchar desde adentro</span></button>
+    </div>
+  </div>
+  <div class="bolsa" aria-hidden="true"><div class="halo"></div><div class="membrana"></div><div class="reflejo"></div><div class="bebe-foto"><img src="img/bebe.webp" alt="" width="900" height="900"><span class="ombligo" id="ombligo" data-cordon-inicio></span></div></div>
+</section>
+
+<section class="viaje" id="viaje" aria-label="Mi acompañamiento">
+  <p class="frase serif">Acompañar es estar presente: sin prisa, sin juicio, a tu ritmo.</p>
+
+  <div class="donde" id="donde">
+    <h2>¿En qué parte del viaje estás?</h2>
+    <p>Cuéntame en qué momento estás y te muestro cómo puedo acompañarte.</p>
+    <div class="opciones" role="group" aria-label="Elige tu etapa">
+      <button class="op" type="button" data-etapa="embarazo" aria-pressed="false">Estoy embarazada</button>
+      <button class="op" type="button" data-etapa="parto" aria-pressed="false">Se acerca mi parto</button>
+      <button class="op" type="button" data-etapa="posparto" aria-pressed="false">Ya nació mi bebé</button>
+    </div>
+    <label class="fecha">o escribe tu fecha probable de parto <input type="date" id="fpp"></label>
+    <div class="resultado" id="resultado" hidden aria-live="polite"></div>
+  </div>
+
+  <article class="etapa" id="embarazo">
+    <div class="celula" data-cordon><div class="foto"><img src="img/embarazo2.webp" alt="" style="object-position:50% 50%" loading="lazy"></div></div>
+    <div>
+      <span class="cuando">Semanas 1 a 40 · antes del nacimiento</span>
+      <h2>Embarazo</h2>
+      <p class="res">Prepararte, conocer tus opciones y transitar esta etapa con confianza.</p>
+      <ul class="puntos"><li>Preparación para el nacimiento</li><li>Información sobre intervenciones y procedimientos habituales</li><li>Movimiento y posiciones</li><li>Herramientas de confort</li></ul>
+      <div class="acc-etapa"><a class="btn" href="https://api.whatsapp.com/send?phone=5491167646717&text=Hola%20Caribay%2C%20me%20interesa%20tu%20acompa%C3%B1amiento%20en%20embarazo.%20%C2%BFPodemos%20conversar%3F" target="_blank" rel="noopener">Escríbeme</a><a class="mas" href="acompanamiento.html#embarazo">Ver el acompañamiento en el embarazo</a></div>
+    </div>
+  </article>
+  <article class="etapa" id="parto">
+    <div class="celula" data-cordon><div class="foto"><img src="img/sesion-prenatal.webp" alt="" style="object-position:50% 60%" loading="lazy"></div></div>
+    <div>
+      <span class="cuando">El día del nacimiento</span>
+      <h2>Parto</h2>
+      <p class="res">Acompañamiento continuo para un nacimiento con respeto y calma.</p>
+      <ul class="puntos"><li>Presencia y escucha</li><li>Movimiento y cambios de posición</li><li>Respiración</li><li>Masajes y contrapresión</li></ul>
+      <div class="acc-etapa"><a class="btn" href="https://api.whatsapp.com/send?phone=5491167646717&text=Hola%20Caribay%2C%20me%20interesa%20tu%20acompa%C3%B1amiento%20en%20parto.%20%C2%BFPodemos%20conversar%3F" target="_blank" rel="noopener">Escríbeme</a><a class="mas" href="acompanamiento.html#parto">Ver el acompañamiento en el parto</a></div>
+    </div>
+  </article>
+  <div class="pedir"><p>¿Te gustaría que te acompañe en tu viaje?</p><a class="btn" href="https://api.whatsapp.com/send?phone=5491167646717&text=Hola%20Caribay%2C%20me%20gustar%C3%ADa%20conversar%20sobre%20tu%20acompa%C3%B1amiento." target="_blank" rel="noopener">Escríbeme por WhatsApp</a></div>
+  <div class="nace" data-claro>
+    <div class="sol" data-cordon aria-hidden="true"></div>
+    <h2>Y entonces, la luz.</h2>
+    <p>El nacimiento no es el final del viaje: es el comienzo de otro, para ti y para tu bebé.</p>
+  </div>
+  <article class="etapa afuera" id="posparto">
+    <div class="celula"><div class="foto"><img src="img/posparto.webp" alt="" style="object-position:50% 25%" loading="lazy"></div></div>
+    <div>
+      <span class="cuando">Los primeros días y semanas</span>
+      <h2>Posparto</h2>
+      <p class="res">Un espacio de escucha y apoyo en esta nueva etapa.</p>
+      <ul class="puntos"><li>Adaptación a la nueva etapa</li><li>Recuperación y autocuidado</li><li>Alimentación y descanso</li><li>Primeros días con el bebé</li></ul>
+      <div class="acc-etapa"><a class="btn" href="https://api.whatsapp.com/send?phone=5491167646717&text=Hola%20Caribay%2C%20me%20interesa%20tu%20acompa%C3%B1amiento%20en%20posparto.%20%C2%BFPodemos%20conversar%3F" target="_blank" rel="noopener">Escríbeme</a><a class="mas" href="acompanamiento.html#posparto">Ver el acompañamiento en el posparto</a></div>
+    </div>
+  </article>
+</section>
+
+<div class="luz">
+  <section class="bloque cary" id="cary">
+    <div class="foto"><img src="img/mi.webp" alt="Caribay, doula, sonriendo frente a un muro de plantas" loading="lazy"></div>
+    <div>
+      <h2>Soy Caribay</h2>
+      <p>Doula Profesional Certificada. Acompaño a mujeres y familias en este camino con escucha, conocimiento y mucho respeto.</p>
+      <a class="mas" href="sobre-mi.html">Conóceme</a>
+      <p class="libro">También escribí <em>Voces de mi linaje</em>, las historias de parto de las mujeres de mi familia. <a href="https://www.amazon.com/-/es/Alexandra-Caribay-Caraballo-Moreno/dp/B0FXYJX4QR/ref=sr_1_1?sr=8-1" target="_blank" rel="noopener">Conoce el libro</a></p>
+    </div>
+  </section>
+  <section class="bloque voces" id="voces">
+    <h2>Lo que dicen las familias</h2>
+    <div class="dos"><figure><blockquote>«Yo no sé exactamente qué es lo que hacen las doulas, pero sí sé lo que una recibe: la sensación de que hay alguien alineada contigo, que te acompaña desde el amor.»</blockquote><figcaption>Gabriela, mamá de Agatha · <a href="historias.html#agatha">Leer su historia</a></figcaption></figure><figure><blockquote>«Yo siento que la doula es como esa ancestra que te está protegiendo, acompañando en la intimidad interior de ese nacimiento.»</blockquote><figcaption>Gabriela, mamá de Juliana Victoria · <a href="historias.html#juliana">Leer su historia</a></figcaption></figure></div>
+  </section>
+</div>
+<section class="cierre" id="contacto">
+  <h2>¿Empezamos este viaje juntas?</h2>
+  <p>Cuéntame en qué etapa estás, qué necesitas y qué estás buscando.</p>
+  <a class="btn" href="https://api.whatsapp.com/send?phone=5491167646717&text=Hola%20Caribay%2C%20me%20gustar%C3%ADa%20conversar%20sobre%20tu%20acompa%C3%B1amiento." target="_blank" rel="noopener">Escríbeme por WhatsApp</a>
+  <div class="datos"><span>GBA + CABA zona norte</span><span>Presencial y online</span><a class="ig" href="https://www.instagram.com/caribay.doula" target="_blank" rel="noopener" aria-label="Instagram de Caribay: @caribay.doula"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="p"/></svg><span>caribay.doula</span></a></div>
+  <p class="pie">© Doula Caribay · Web creada por Majagua Producciones</p>
+</section>
+</main>
+<a class="flota-wa" href="https://api.whatsapp.com/send?phone=5491167646717&text=Hola%20Caribay%2C%20me%20gustar%C3%ADa%20conversar%20sobre%20tu%20acompa%C3%B1amiento." target="_blank" rel="noopener" aria-label="Escríbeme por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 3.4 6.5L4 20l1.2-3.6A8 8 0 0 1 4 12z"/><path d="M9 11h6M9 14h4"/></svg><span>Escríbeme</span></a>
+<button class="latido sonar" type="button" aria-pressed="false" aria-label="Escuchar el latido"><i aria-hidden="true"></i><span>Latido</span></button>
+<button class="arriba" type="button" aria-label="Volver arriba"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button>
+<script src="js/viaje.js?v=202611242200"></script>
+</body>
+</html>
