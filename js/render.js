@@ -18,7 +18,7 @@
   const parrafos = (txt) => String(txt || "").split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
   const idDrive = (u) => { const m = String(u || "").match(/(?:\/d\/|[?&]id=)([\w-]{20,})/); return m ? m[1] : ""; };
   const fotoURL = (u, ancho) => { const id = idDrive(u); return id ? "https://drive.google.com/thumbnail?id=" + id + "&sz=w" + (ancho || 1400) : String(u || ""); };
-  const descarga = (u) => { const id = idDrive(u); return id ? "https://drive.google.com/uc?export=download&id=" + id : String(u || ""); };
+  const descarga = (u) => { const id = idDrive(u); return id ? "https://drive.google.com/file/d/" + id + "/view" : String(u || ""); };
   const ENCUADRE = { centro: "50% 50%", arriba: "50% 20%", abajo: "50% 85%", izquierda: "20% 50%", derecha: "80% 50%" };
 
   /* ---------- datos: del Sheet (cols + filas) a objetos, y unión con el respaldo ---------- */
@@ -118,8 +118,8 @@
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="es_AR"><meta property="og:site_name" content="Doula Caribay">
 <meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
-<meta property="og:image" content="${SITIO}/img/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Doula Caribay · Acompañamiento en embarazo, parto y posparto">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITIO}/img/compartir.jpg">
+<meta property="og:image" content="${SITIO}/img/compartir.jpg"><meta property="og:image:width" content="630"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Doula Caribay · Acompañamiento en embarazo, parto y posparto">
+<meta name="twitter:card" content="summary"><meta name="twitter:image" content="${SITIO}/img/compartir.jpg">
 <meta name="theme-color" content="#2B0F10">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
@@ -273,7 +273,7 @@ ${(opc && opc.scripts) || ""}</body>
     "recursos.html": (C) => {
       const T = C.T, G = [["embarazo", T.recursos_embarazo], ["parto", T.recursos_parto], ["posparto", T.recursos_posparto], ["", T.recursos_cualquiera]];
       const tarjeta = (r) => placenta("<small>" + esc(r.tipo) + "</small><h3>" + esc(r.titulo) + "</h3>" + (r.descripcion ? '<p class="desc">' + esc(r.descripcion) + "</p>" : "") +
-        (r.enlace ? '<a class="btn" href="' + esc(descarga(r.enlace)) + '" target="_blank" rel="noopener">' + esc(r.boton || "Descargar") + "</a>" : '<span class="pronto">' + esc(T.recursos_pronto) + "</span>"));
+        (r.enlace ? '<a class="btn" href="' + esc(descarga(r.enlace)) + '" target="_blank" rel="noopener">' + esc(r.boton || "Abrir") + "</a>" : '<span class="pronto">' + esc(T.recursos_pronto) + "</span>"));
       let h = portal(esc(T.recursos_titulo), T.recursos_texto ? ps([T.recursos_texto]) : "", bolsaInicio("bolsa mini"), T.recursos_etiqueta) + '<section class="viaje recorrido" aria-label="Recursos">';
       G.forEach((g) => { const rs = C.recs.filter((r) => r.etapa === g[0]); if (rs.length) h += paso("<h2>" + esc(g[1]) + '</h2><div class="placentas">' + rs.map(tarjeta).join("") + "</div>"); });
       return h + nace(esc(T.recursos_cierre_titulo), esc(T.recursos_cierre_texto), btnWA(C, "recursos", T.recursos_cierre_boton)) + "</section>";

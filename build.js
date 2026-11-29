@@ -18,6 +18,22 @@ const leerRespaldo = () => { try { const s = fs.readFileSync("js/respaldo.js", "
     if (faltan.length) console.warn("Ojo: el Apps Script no entregó estas pestañas (se usa la copia): " + faltan.join(", "));
   }
   const crudo = { ...resp, ...vivo };
+  // Imagen que sale al compartir por WhatsApp: viene de la pestaña Fotos (lugar «compartir_whatsapp»).
+  try {
+    const f = ((crudo["Fotos"] || {}).filas || []).find((x) => String(x[0]).trim() === "compartir_whatsapp");
+    const id = f && R.idDrive(f[1]);
+    const marca = "img/.compartir-id";
+    const guardada = fs.existsSync(marca) ? fs.readFileSync(marca, "utf8").trim() : "";
+    if (id && id !== guardada) {
+      const im = await fetch("https://drive.google.com/thumbnail?id=" + id + "&sz=w1200");
+      const tipo = im.headers.get("content-type") || "";
+      if (im.ok && tipo.startsWith("image/")) {
+        fs.writeFileSync("img/compartir.jpg", Buffer.from(await im.arrayBuffer()));
+        fs.writeFileSync(marca, id);
+        console.log("Imagen de WhatsApp actualizada desde el Sheet.");
+      } else console.warn("Ojo: no pude bajar la imagen de WhatsApp (revisa que el archivo esté compartido con «Cualquier persona con el enlace»). Se deja la anterior.");
+    }
+  } catch (e) { console.warn("Ojo: imagen de WhatsApp sin cambios (" + e.message + ")"); }
   const D = R.unir(R.norm(resp), R.norm(crudo));
   const V = String(Date.now());
   fs.writeFileSync("js/respaldo.js", "/* Copia del Sheet (se actualiza con: node build.js --vivo). La web la usa mientras llega lo último. */\nwindow.RESPALDO = " + JSON.stringify(crudo) + ";\n");
