@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://caribay-doula.web.app/sitemap.xml

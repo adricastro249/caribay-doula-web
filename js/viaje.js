@@ -1,8 +1,8 @@
 /* ============ Doula Caribay · «El viaje» ============ */
 const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const WA = "5491167646717";
-const linkWA = (t) => "https://api.whatsapp.com/send?phone=" + WA + "&text=" + encodeURIComponent(t);
+/* Puente con el Google Sheet (Apps Script). Si cambia la dirección, build.js la lee de aquí. */
+const API_URL = "https://script.google.com/macros/s/AKfycbyKI4FA-2TlVp0lRAnKD6BUr2BmH4kKw9TRuihyaVnleFelCcx1jbSdMmXrTT8rVgRj/exec";
 const guardar = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
 const leer = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 let pag = new AbortController();   // escuchas de la página actual (se renuevan al cambiar de página)
@@ -152,11 +152,13 @@ function motas() {
 function donde() {
   const caja = $("#donde"), datos = $("#datos-viaje");
   if (!caja || !datos) return;
-  const { servicios: S, recursos: R } = JSON.parse(datos.textContent), res = $("#resultado");
+  const { servicios: S, recursos: R, t: Tx, m: M, wa } = JSON.parse(datos.textContent), res = $("#resultado");
+  const link = (txt) => "https://api.whatsapp.com/send?phone=" + wa + "&text=" + encodeURIComponent(txt);
+  const llenar = (m, v) => Object.keys(v).reduce((a, k) => a.split("{" + k + "}").join(v[k]), m || M.mensaje_general || "");
   const fijo = {
-    embarazo: { sup: "Tu embarazo", tit: "Prepararte con información y confianza", msg: "Hola Caribay, estoy embarazada y me gustaría conversar sobre tu acompañamiento." },
-    parto: { sup: "Se acerca tu parto", tit: "Un nacimiento acompañado, con respeto y calma", msg: "Hola Caribay, se acerca mi parto y me gustaría conversar sobre tu acompañamiento." },
-    posparto: { sup: "Tu posparto", tit: "Un espacio de escucha en esta nueva etapa", msg: "Hola Caribay, ya nació mi bebé y me gustaría conversar sobre tu acompañamiento en el posparto." },
+    embarazo: { sup: Tx.etapa_embarazo_sup, tit: Tx.etapa_embarazo_titulo, msg: M.mensaje_etapa_embarazo },
+    parto: { sup: Tx.etapa_parto_sup, tit: Tx.etapa_parto_titulo, msg: M.mensaje_etapa_parto },
+    posparto: { sup: Tx.etapa_posparto_sup, tit: Tx.etapa_posparto_titulo, msg: M.mensaje_etapa_posparto },
   };
   const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function mostrar(et, info) {
@@ -165,8 +167,8 @@ function donde() {
     const recs = R.filter((r) => !r.etapa || r.etapa === et);
     res.innerHTML = '<div class="tarjeta"><span class="sup">' + esc(info.sup) + "</span><h3>" + esc(info.tit) + '</h3><div class="grid"><div><p>' + esc(s.texto) + '</p><ul class="puntos">' +
       (s.incluye || []).slice(0, 5).map((i) => "<li>" + esc(i) + "</li>").join("") + "</ul></div>" +
-      (recs.length ? '<div class="recs"><h4>Para este momento</h4>' + recs.map((r) => '<a href="' + esc(r.enlace) + '" target="_blank" rel="noopener">' + esc(r.titulo) + "</a>").join("") + "</div>" : "<div></div>") +
-      '</div><div class="acc"><a class="btn" target="_blank" rel="noopener" href="' + esc(linkWA(info.msg)) + '">Escríbeme por WhatsApp</a><a class="btn-o" href="#' + et + '">Ver esta etapa del viaje</a></div></div>';
+      (recs.length ? '<div class="recs"><h4>' + esc(Tx.etapa_recursos) + "</h4>" + recs.map((r) => '<a href="' + esc(r.enlace) + '" target="_blank" rel="noopener">' + esc(r.titulo) + "</a>").join("") + "</div>" : "<div></div>") +
+      '</div><div class="acc"><a class="btn" target="_blank" rel="noopener" href="' + esc(link(info.msg || M.mensaje_general || "")) + '">' + esc(Tx.etapa_boton_wa) + '</a><a class="btn-o" href="#' + et + '">' + esc(Tx.etapa_boton_ver) + "</a></div></div>";
     res.hidden = false;
     if (!QUIETO) res.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -177,9 +179,9 @@ function donde() {
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const dias = Math.round((new Date(fpp.value + "T00:00:00") - hoy) / 864e5);
     if (dias > 300) return;
-    if (dias > 28) { const sem = Math.max(1, Math.round(40 - dias / 7)); mostrar("embarazo", { ...fijo.embarazo, sup: "Semana " + sem + " de tu embarazo", msg: "Hola Caribay, estoy en la semana " + sem + " de embarazo y me gustaría conversar sobre tu acompañamiento." }); }
-    else if (dias >= 0) { const sem = Math.round(40 - dias / 7); mostrar("parto", { ...fijo.parto, sup: "Semana " + sem + ": tu parto está cerca", msg: "Hola Caribay, estoy en la semana " + sem + " y se acerca mi parto. Me gustaría conversar sobre tu acompañamiento." }); }
-    else { const s = Math.max(1, Math.round(-dias / 7)); mostrar("posparto", { ...fijo.posparto, sup: "Tu bebé tiene " + s + (s === 1 ? " semana" : " semanas"), msg: "Hola Caribay, mi bebé nació hace " + s + (s === 1 ? " semana" : " semanas") + " y me gustaría conversar sobre tu acompañamiento en el posparto." }); }
+    if (dias > 28) { const sem = Math.max(1, Math.round(40 - dias / 7)); mostrar("embarazo", { ...fijo.embarazo, sup: "Semana " + sem + " de tu embarazo", msg: llenar(M.mensaje_semana, { semana: sem }) }); }
+    else if (dias >= 0) { const sem = Math.round(40 - dias / 7); mostrar("parto", { ...fijo.parto, sup: "Semana " + sem + ": tu parto está cerca", msg: llenar(M.mensaje_parto_cerca, { semana: sem }) }); }
+    else { const n = Math.max(1, Math.round(-dias / 7)), t = n + (n === 1 ? " semana" : " semanas"); mostrar("posparto", { ...fijo.posparto, sup: "Tu bebé tiene " + t, msg: llenar(M.mensaje_bebe, { tiempo: t }) }); }
   });
 }
 
@@ -239,19 +241,80 @@ function iniciarPagina() {
   umbral(); cordon(); donde(); linaje(); historias();
 }
 
-/* navegación suave (en la web publicada): cambia solo el contenido, así el sonido no se corta */
+/* ---------- lo último del Sheet: se pide a Google y, si cambió algo, se vuelve a armar la página ---------- */
+const MEMO = "caribay-datos";
+async function pedirLote() {
+  const url = API_URL + "?hojas=" + encodeURIComponent(Render.HOJAS.join(","));
+  try {
+    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);   // Apps Script a veces tarda en despertar
+    const r = await fetch(url, { credentials: "omit", cache: "no-store", signal: ctrl.signal });
+    clearTimeout(t);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } catch (e) { console.warn("Sheet: lectura directa falló (" + e.message + "), pruebo plan B"); return pedirJSONP(url); }
+}
+function pedirJSONP(url) {
+  return new Promise((ok, mal) => {
+    const cb = "cb" + Date.now() + Math.floor(Math.random() * 1e4), s = document.createElement("script");
+    const fin = () => { delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { fin(); mal(new Error("tiempo")); }, 25000);
+    window[cb] = (d) => { clearTimeout(t); fin(); ok(d); };
+    s.onerror = () => { clearTimeout(t); fin(); mal(new Error("red")); };
+    s.src = url + "&callback=" + cb;
+    document.head.appendChild(s);
+  });
+}
+const Datos = (() => {
+  const base = window.Render && window.RESPALDO ? Render.norm(window.RESPALDO) : null;
+  let actual = base, pintada = base ? Render.huella(base) : "";
+  const archivo = (url) => { const n = new URL(url || location.href, location.href).pathname.split("/").pop(); return Render.CLAVE_PAG[n] ? n : /^[\w-]+$/.test(n) && Render.CLAVE_PAG[n + ".html"] ? n + ".html" : "index.html"; };
+  const doc = (nombre) => new DOMParser().parseFromString(Render.pagina(nombre, actual), "text/html");
+  function aplicar(D) {
+    actual = D;
+    const h = Render.huella(D);
+    if (h === pintada) return;
+    pintada = h;
+    cambiar(doc(archivo()));
+    iniciarPagina(); verMenu();
+  }
+  async function refrescar() {
+    if (!base || !API_URL) return;
+    try { const m = JSON.parse(localStorage.getItem(MEMO) || "null"); if (m) aplicar(Render.unir(base, Render.norm(m))); } catch (e) {}
+    try {
+      const vivo = await pedirLote();
+      if (!vivo || typeof vivo !== "object") throw new Error("respuesta vacía");
+      try { localStorage.setItem(MEMO, JSON.stringify(vivo)); } catch (e) {}
+      aplicar(Render.unir(base, Render.norm(vivo)));
+      console.info("Sheet: datos al día");
+    } catch (e) { console.warn("Sheet: no respondió (" + e.message + "), se queda lo que ya se ve"); }
+  }
+  return { base: () => !!base, archivo, doc, refrescar };
+})();
+
+/* cambia el contenido de la página sin recargar (así el sonido no se corta) */
+function cambiar(doc) {
+  document.title = doc.title;
+  const dm = $('meta[name="description"]', doc); if (dm) $('meta[name="description"]').setAttribute("content", dm.content);
+  $("main").replaceWith(document.adoptNode($("main", doc)));
+  $("#nav").innerHTML = $("#nav", doc).innerHTML;
+  const cta = $(".cta"), cta2 = $(".cta", doc); cta.href = cta2.href; cta.textContent = cta2.textContent;
+  const fl = $(".flota-wa"), fl2 = $(".flota-wa", doc); fl.href = fl2.href; $("span", fl).textContent = $("span", fl2).textContent;
+}
+
+/* navegación suave (en la web publicada) */
 const SUAVE = /^https?:$/.test(location.protocol) && "fetch" in window;
 let verMenu = () => {};
 async function irA(url, empujar = true) {
   await cortina.cerrar();
   try {
-    const r = await fetch(url, { credentials: "same-origin" });
-    if (!r.ok) throw 0;
-    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
-    document.title = doc.title;
-    const dm = $('meta[name="description"]', doc); if (dm) $('meta[name="description"]').setAttribute("content", dm.content);
-    $("main").replaceWith(document.adoptNode($("main", doc)));
-    $("#nav").innerHTML = $("#nav", doc).innerHTML;
+    let doc;
+    if (Datos.base()) doc = Datos.doc(Datos.archivo(url));
+    else {
+      const r = await fetch(url, { credentials: "same-origin" });
+      if (!r.ok) throw 0;
+      doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    }
+    cambiar(doc);
     if (empujar) history.pushState({ suave: 1 }, "", url);
     const destino = location.hash && document.getElementById(location.hash.slice(1));
     scrollTo(0, 0);
@@ -277,4 +340,5 @@ document.addEventListener("DOMContentLoaded", () => {
   verMenu = menu(); motas(); iniciarPagina();
   if (leer("caribay-sonido") === "1" && !$("#umbral")) Sonido.poner(true);
   if (leer("caribay-pasa") === "1") { guardar("caribay-pasa", "0"); $("#cortina").className = "cerrado"; requestAnimationFrame(() => cortina.abrir()); }
+  Datos.refrescar();
 });
