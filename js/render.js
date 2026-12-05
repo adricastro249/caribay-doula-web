@@ -99,6 +99,28 @@
   const voces = (C) => '<section class="bloque voces" id="voces">\n    <h2>' + esc(C.T.voces_titulo) + '</h2>\n    <div class="dos">' + C.tests.filter((t) => t.frase).map((t) =>
     "<figure><blockquote>«" + esc(t.frase) + "»</blockquote><figcaption>" + esc(t.nombre) + (t.bebe ? ", mamá de " + esc(t.bebe) : "") + (t.tiene ? ' · <a href="historias.html#' + t.id + '">' + esc(C.T.voces_leer) + "</a>" : "") + "</figcaption></figure>").join("") + "</div>\n  </section>";
 
+
+  /* ---------- datos estructurados para Google (JSON-LD) ---------- */
+  function datosGoogle(archivo, C, url, titulo, desc) {
+    const T = C.T, zonas = String(T.zona || "").split(/[+,·]/).map((z) => z.trim()).filter(Boolean);
+    const negocio = { "@type": "ProfessionalService", "@id": SITIO + "/#doula", name: "Doula Caribay", url: SITIO + "/",
+      description: T.seo_inicio_descripcion || "", image: SITIO + "/img/compartir.jpg", logo: SITIO + "/img/icono-192.png",
+      telephone: C.num ? "+" + C.num : undefined, priceRange: "$$",
+      areaServed: zonas.length ? zonas.map((z) => ({ "@type": "Place", name: z + ", Buenos Aires, Argentina" })) : "Buenos Aires, Argentina",
+      address: { "@type": "PostalAddress", addressRegion: "Buenos Aires", addressCountry: "AR" },
+      knowsLanguage: "es", sameAs: C.ig ? ["https://www.instagram.com/" + C.ig + "/"] : undefined,
+      founder: { "@id": SITIO + "/#caribay" },
+      hasOfferCatalog: { "@type": "OfferCatalog", name: "Acompañamiento de doula", itemListElement: C.serv.map((s) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: "Acompañamiento de doula en " + String(s.nombre).toLowerCase(), description: s.resumen || "" } })) } };
+    const persona = { "@type": "Person", "@id": SITIO + "/#caribay", name: "Alexandra Caribay Caraballo Moreno", alternateName: "Caribay", jobTitle: "Doula profesional certificada",
+      url: SITIO + "/sobre-mi.html", worksFor: { "@id": SITIO + "/#doula" }, sameAs: C.ig ? ["https://www.instagram.com/" + C.ig + "/"] : undefined,
+      hasCredential: (C.D["Formación"] || []).filter(SI).map((f) => ({ "@type": "EducationalOccupationalCredential", name: f.titulo, recognizedBy: { "@type": "Organization", name: f.institucion } })) };
+    const pagina = { "@type": "WebPage", "@id": url + "#pagina", url, name: titulo, description: desc, inLanguage: "es-AR", isPartOf: { "@type": "WebSite", "@id": SITIO + "/#sitio", url: SITIO + "/", name: "Doula Caribay", inLanguage: "es-AR" }, about: { "@id": SITIO + "/#doula" } };
+    const g = [pagina, negocio, persona];
+    if (archivo !== "index.html") g.push({ "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Inicio", item: SITIO + "/" }, { "@type": "ListItem", position: 2, name: (NAV.find((n) => n[0] === archivo) || [])[1], item: url }] });
+    if (archivo === "preguntas.html") g.push({ "@type": "FAQPage", "@id": url + "#faq", mainEntity: (C.D["Preguntas"] || []).filter(SI).map((p) => ({ "@type": "Question", name: p.pregunta, acceptedAnswer: { "@type": "Answer", text: p.respuesta } })) });
+    return '<script type="application/ld+json">' + JSON.stringify({ "@context": "https://schema.org", "@graph": g }).replace(/</g, "\\u003c") + "</script>";
+  }
+
   /* ---------- cascarón común (cabecera, cierre, botones flotantes) ---------- */
   function pagina(archivo, D, opc) {
     const C = armar(D), T = C.T, V = (opc && opc.v) || "", k = CLAVE_PAG[archivo];
@@ -127,6 +149,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="img/icono-192.png">
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <link rel="stylesheet" href="css/viaje.css?v=${V}">
+${datosGoogle(archivo, C, url, titulo, desc)}
 </head>
 <body>
 <canvas id="motas" aria-hidden="true"></canvas>
@@ -196,7 +219,7 @@ ${(opc && opc.scripts) || ""}</body>
       <button class="op" type="button" data-etapa="parto" aria-pressed="false">${esc(T.etapa_parto)}</button>
       <button class="op" type="button" data-etapa="posparto" aria-pressed="false">${esc(T.etapa_posparto)}</button>
     </div>
-    <label class="fecha">${esc(T.etapa_fecha)} <input type="date" id="fpp"></label>
+    <label class="fecha">${esc(T.etapa_fecha)} <span class="campo"><input type="date" id="fpp"><span class="ph" aria-hidden="true">dd/mm/aaaa</span></span></label>
     <div class="resultado" id="resultado" hidden aria-live="polite"></div>
   </div>
 

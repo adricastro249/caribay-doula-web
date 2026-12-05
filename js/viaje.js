@@ -33,7 +33,7 @@ const Sonido = (() => {
     $$(".sonar").forEach((b) => b.setAttribute("aria-pressed", String(on)));
     if (on) {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-      if (!vol) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; vol = ctx.createGain(); vol.gain.value = .9; vol.connect(lp).connect(ctx.destination); crearAgua(); }
+      if (!vol) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; vol = ctx.createGain(); vol.gain.value = 1.7; const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; vol.connect(comp).connect(lp).connect(ctx.destination); crearAgua(); }
       ctx.resume().then(() => { if (ctx.state !== "running") alPrimerToque(); });
       if (ctx.state !== "running") alPrimerToque();
       clearInterval(reloj); reloj = setInterval(ciclo, 1000); ciclo(); agua.gain.setTargetAtTime(1, ctx.currentTime, .8);
@@ -108,6 +108,10 @@ function cordon() {
   const o = { signal: pag.signal };
   addEventListener("resize", trazar, o); addEventListener("scroll", mover, { ...o, passive: true });
   addEventListener("load", trazar, o);
+  document.fonts && document.fonts.ready.then(() => !pag.signal.aborted && trazar());
+  addEventListener("animationend", (e) => { if (e.target.closest && e.target.closest(".bolsa, .vientre")) trazar(); }, o);
+  $$("img", main).forEach((im) => !im.complete && im.addEventListener("load", trazar, { once: true, ...o }));
+  [300, 1200, 2300, 3500].forEach((t) => setTimeout(() => !pag.signal.aborted && trazar(), t));
   const ro = new ResizeObserver(trazar); ro.observe(main); pag.signal.addEventListener("abort", () => ro.disconnect());
   trazar();
 }
@@ -174,6 +178,8 @@ function donde() {
   }
   $$(".op", caja).forEach((b) => b.addEventListener("click", () => mostrar(b.dataset.etapa, fijo[b.dataset.etapa])));
   const fpp = $("#fpp", caja);
+  const lleno = () => fpp.parentNode.classList.toggle("lleno", !!fpp.value);
+  fpp.addEventListener("input", lleno); fpp.addEventListener("change", lleno); lleno();
   fpp.addEventListener("change", () => {
     if (!fpp.value) return;
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);

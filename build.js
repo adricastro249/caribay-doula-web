@@ -39,7 +39,7 @@ const leerRespaldo = () => { try { const s = fs.readFileSync("js/respaldo.js", "
   fs.writeFileSync("js/respaldo.js", "/* Copia del Sheet (se actualiza con: node build.js --vivo). La web la usa mientras llega lo último. */\nwindow.RESPALDO = " + JSON.stringify(crudo) + ";\n");
   const scripts = `<script src="js/respaldo.js?v=${V}"></script>\n<script src="js/render.js?v=${V}"></script>\n<script src="js/viaje.js?v=${V}"></script>\n`;
   Object.keys(R.CLAVE_PAG).forEach((f) => fs.writeFileSync(f, R.pagina(f, D, { v: V, scripts })));
-  fs.writeFileSync("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + Object.keys(R.CLAVE_PAG).map((f) => `  <url><loc>${R.SITIO}/${f === "index.html" ? "" : f}</loc></url>`).join("\n") + "\n</urlset>\n");
+  fs.writeFileSync("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + Object.keys(R.CLAVE_PAG).map((f) => `  <url><loc>${R.SITIO}/${f === "index.html" ? "" : f}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join("\n") + "\n</urlset>\n");
   fs.writeFileSync("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${R.SITIO}/sitemap.xml\n`);
   console.log("Listo: " + Object.keys(R.CLAVE_PAG).length + " páginas armadas" + (process.argv.includes("--vivo") ? " con lo último del Sheet." : " con la copia guardada."));
 })().catch((e) => { console.error("No se pudo: " + e.message); process.exit(1); });
