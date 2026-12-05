@@ -6,7 +6,7 @@
  */
 const HOJAS_PUBLICAS = [
   "Inicio", "Sobre mí", "Formación", "Acompañamiento", "Servicios", "Testimonios", "Recursos",
-  "Preguntas", "Otras páginas", "Contacto", "Mensajes", "Fotos", "Vista previa",
+  "Preguntas", "Otras páginas", "Contacto", "Mensajes", "Fotos", "Vista previa", "Lecturas",
 ];
 const COLUMNAS_PRIVADAS = /^(notas|costo|interno)/i;
 const SEGUNDOS_DE_CACHE = 60; // 1 min de memoria; además se renueva cada vez que editas el Sheet

@@ -89,13 +89,9 @@ function cordon() {
     pts[0] = [om[0] - 18 * u, om[1] + 84 * u];
     for (let i = 1; i < pts.length; i++) {
       if (main.dataset.curva === "ola" && i > 1) {
-        // baja por su lado hasta que termina el texto y en el espacio libre da la vuelta hacia el otro lado
-        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-        const caja = paradas[i - 2].closest(".paso"), cont = caja && caja.querySelector(":scope>div");
-        let yb = cont ? cont.getBoundingClientRect().bottom - m.top + 18 : y0;
-        if (!(yb > y0) || yb > y1 - 50) yb = y0 + (y1 - y0) * .5;
-        const k = (y1 - yb) * .62;
-        d += " L" + x0.toFixed(1) + " " + yb.toFixed(1) + " C" + x0.toFixed(1) + " " + (yb + k).toFixed(1) + " " + x1.toFixed(1) + " " + (y1 - k).toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1);
+        // curva en S de un lado al otro; pasa por debajo del texto
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], k = (y1 - y0) * .55;
+        d += " C" + x0.toFixed(1) + " " + (y0 + k).toFixed(1) + " " + x1.toFixed(1) + " " + (y1 - k).toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1);
         continue;
       }
       const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], dy = (y1 - y0) * (i === 1 ? .6 : .5), lado = (i % 2 ? 1 : -1) * (main.dataset.curva && i > 1 ? +main.dataset.curva : Math.min(W * .16, 200));
@@ -240,6 +236,80 @@ function historias() {
   if (ids.includes(h)) abrir(h);
 }
 
+/* ---------- recursos que se leen en una ventana (pestaña Lecturas) ---------- */
+function lecturas() {
+  const v = $("#lectura");
+  if (!v) return;
+  const caja = $(".lectura-in", v), ids = $$("template[data-lectura]").map((t) => t.dataset.lectura);
+  const abrir = (id) => {
+    const t = $('template[data-lectura="' + id + '"]'); if (!t) return;
+    caja.innerHTML = t.innerHTML;
+    if (!v.open) v.showModal();
+    if (window.IntersectionObserver) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("ver"); io.unobserve(e.target); } }), { root: v, threshold: .35 });
+      $$(".l-barras, .l-principio, .l-circulos, .l-mundo", caja).forEach((b) => io.observe(b));
+    } else $$(".l-barras, .l-principio, .l-circulos, .l-mundo", caja).forEach((b) => b.classList.add("ver"));
+    // el mapa se enciende con cada lugar
+    const encender = (k, si) => $$('[data-punto="' + k + '"]', caja).forEach((e) => e.classList.toggle("on", si));
+    $$(".l-lugar[data-punto], .l-punto", caja).forEach((el) => {
+      const k = el.dataset.punto;
+      ["mouseenter", "focus"].forEach((t) => el.addEventListener(t, () => encender(k, true)));
+      ["mouseleave", "blur"].forEach((t) => el.addEventListener(t, () => encender(k, false)));
+      el.addEventListener("click", () => { const on = !el.classList.contains("on"); $$(".on[data-punto]", caja).forEach((e) => e.classList.remove("on")); encender(k, on); });
+    });
+    cordonLectura(); $$("img", caja).forEach((im) => !im.complete && im.addEventListener("load", cordonLectura, { once: true }));
+    v.scrollTop = 0;
+    history.replaceState(history.state, "", "#" + id);
+  };
+  function cordonLectura() {
+    if (!v.open) return;
+    let svg = $(".l-cordon", caja);
+    if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "cordon l-cordon"); svg.setAttribute("aria-hidden", "true"); svg.innerHTML = '<defs><clipPath id="revelaL"><rect x="-50" y="0" width="99999" height="0"/></clipPath></defs><g clip-path="url(#revelaL)"><path class="base"/><path class="vena"/><path class="giro"/></g><circle class="punta" r="5"/>'; caja.prepend(svg); }
+    const c = caja.getBoundingClientRect(), W = caja.clientWidth, H = caja.scrollHeight, chico = W < 700;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.style.height = H + "px";
+    const centro = (el) => { const r = el.getBoundingClientRect(); return [r.left - c.left + r.width / 2, r.top - c.top + r.height / 2]; };
+    const orbes = $$(".l-portada .l-orbe, .l-principio .l-orbe, .l-mundo figure, .l-circulos li:nth-child(2) .l-orbe", caja);
+    let pts = [[chico ? 14 : W * .04, 0]];
+    orbes.forEach((o, i) => { const p = centro(o); pts.push(chico ? [i % 2 ? W - 14 : 14, p[1]] : p); });
+    pts.push([chico ? 14 : W * .5, H]);
+    let d = "M" + pts[0][0] + " " + pts[0][1];
+    for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], k = (y1 - y0) * .55; d += " C" + x0.toFixed(1) + " " + (y0 + k).toFixed(1) + " " + x1.toFixed(1) + " " + (y1 - k).toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1); }
+    $$("path", svg).forEach((p) => p.setAttribute("d", d));
+    const camino = $("path", svg), L = camino.getTotalLength(); tablaL = [];
+    for (let s = 0; s <= L; s += 8) { const q = camino.getPointAtLength(s); tablaL.push([q.x, q.y]); }
+    moverL();
+  }
+  let tablaL = [];
+  function moverL() {
+    const svg = $(".l-cordon", caja); if (!svg) return;
+    const hasta = QUIETO ? 1e6 : v.clientHeight * .8 - caja.getBoundingClientRect().top;
+    $("rect", svg).setAttribute("height", Math.max(0, hasta));
+    let ult = null; for (const q of tablaL) { if (q[1] <= hasta) ult = q; else break; }
+    const pu = $(".punta", svg);
+    if (ult && ult !== tablaL[tablaL.length - 1]) { pu.setAttribute("cx", ult[0]); pu.setAttribute("cy", ult[1]); pu.style.opacity = 1; } else pu.style.opacity = 0;
+  }
+  v.addEventListener("scroll", moverL, { passive: true, signal: pag.signal });
+  addEventListener("resize", cordonLectura, { signal: pag.signal });
+  // los botones flotantes (latido, WhatsApp y subir) también dentro de la ventana
+  if (!$(".arriba", v)) {
+    [".latido", ".flota-wa", ".arriba"].forEach((q) => { const b = $("body > " + q); b && v.appendChild(b.cloneNode(true)); });
+    const sube = $(".arriba", v);
+    if (sube) {
+      sube.addEventListener("click", () => v.scrollTo({ top: 0, behavior: QUIETO ? "auto" : "smooth" }));
+      v.addEventListener("scroll", () => sube.classList.toggle("ver", v.scrollTop > innerHeight * .8), { passive: true });
+    }
+    const wa = $(".flota-wa", v), wa0 = $("body > .flota-wa"); if (wa && wa0) wa.href = wa0.href;
+  }
+  $$(".sonar", v).forEach((b) => b.setAttribute("aria-pressed", String(Sonido.on)));
+  const cerrar = () => { v.close(); history.replaceState(history.state, "", location.pathname); };
+  $$("[data-lectura]").forEach((b) => b.tagName !== "TEMPLATE" && b.addEventListener("click", (e) => { e.preventDefault(); abrir(b.dataset.lectura); }, { signal: pag.signal }));
+  $(".lector-x", v).addEventListener("click", cerrar);
+  v.addEventListener("cancel", (e) => { e.preventDefault(); cerrar(); });
+  v.addEventListener("click", (e) => { if (e.target === v) cerrar(); });
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (ids.includes(h)) abrir(h);
+}
+
 /* ---------- pasar de página: se cierra hacia el vientre y se vuelve a entrar ---------- */
 const cortina = (() => {
   const c = document.createElement("div");
@@ -254,7 +324,7 @@ const cortina = (() => {
 
 function iniciarPagina() {
   pag.abort(); pag = new AbortController();
-  umbral(); cordon(); donde(); linaje(); historias();
+  umbral(); cordon(); donde(); linaje(); historias(); lecturas();
 }
 
 /* ---------- lo último del Sheet: se pide a Google y, si cambió algo, se vuelve a armar la página ---------- */

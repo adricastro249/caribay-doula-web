@@ -3,7 +3,7 @@
    y build.js (para dejar las páginas ya armadas con la copia de respaldo). */
 (function (root) {
   const SITIO = "https://caribay-doula.web.app";
-  const HOJAS = ["Inicio", "Sobre mí", "Formación", "Acompañamiento", "Servicios", "Testimonios", "Recursos", "Preguntas", "Otras páginas", "Contacto", "Mensajes", "Fotos", "Vista previa"];
+  const HOJAS = ["Inicio", "Sobre mí", "Formación", "Acompañamiento", "Servicios", "Testimonios", "Recursos", "Preguntas", "Otras páginas", "Contacto", "Mensajes", "Fotos", "Vista previa", "Lecturas"];
   const HOJAS_TEXTO = ["Inicio", "Sobre mí", "Acompañamiento", "Otras páginas", "Contacto", "Mensajes", "Vista previa"];
   const NAV = [["index.html", "Inicio"], ["sobre-mi.html", "Sobre mí"], ["acompanamiento.html", "Acompañamiento"], ["historias.html", "Historias"], ["recursos.html", "Recursos"], ["preguntas.html", "Preguntas"]];
   const CLAVE_PAG = { "index.html": "inicio", "sobre-mi.html": "sobre_mi", "acompanamiento.html": "acompanamiento", "historias.html": "historias", "recursos.html": "recursos", "preguntas.html": "preguntas" };
@@ -56,6 +56,10 @@
     const recs = (D["Recursos"] || []).filter(SI).map((r) => {
       const e = slug(r.etapa); return { ...r, etapa: /^(embarazo|parto|posparto)$/.test(e) ? e : "" };
     });
+    const lect = {};
+    (D["Lecturas"] || []).filter(SI).filter((x) => x.guia && x.tipo).forEach((x) => { const k = slug(x.guia); (lect[k] = lect[k] || []).push(x); });
+    Object.values(lect).forEach((l) => l.sort((a, b) => (parseFloat(a.orden) || 0) - (parseFloat(b.orden) || 0)));
+    recs.forEach((r) => { r.lectura = lect[slug(r.titulo)] ? slug(r.titulo) : ""; });
     const usados = {};
     const tests = (D["Testimonios"] || []).filter(SI).map((t) => {
       let id = slug(String(t.bebe || t.nombre).split(/\s+/)[0]) || "historia"; if (usados[id]) id += "-" + (usados[id] + 1); usados[id] = (usados[id] || 0) + 1;
@@ -72,7 +76,7 @@
     };
     const cuando = (n) => T.recursos_etiqueta && n;
     const conTitulo = (txt, atributos) => esc(txt).replace("Voces de mi linaje", "<em" + (atributos || "") + ">Voces de mi linaje</em>");
-    return { D, T, num, wa, msg, F, serv, recs, tests, foto, conTitulo, libro: T.enlace_libro || wa(msg("libro")), ig: String(T.instagram || "").replace(/^@/, "") };
+    return { D, T, num, wa, msg, F, serv, recs, lect, tests, foto, conTitulo, libro: T.enlace_libro || wa(msg("libro")), ig: String(T.instagram || "").replace(/^@/, "") };
   }
 
   /* ---------- piezas ---------- */
@@ -99,6 +103,45 @@
   const voces = (C) => '<section class="bloque voces" id="voces">\n    <h2>' + esc(C.T.voces_titulo) + '</h2>\n    <div class="dos">' + C.tests.filter((t) => t.frase).map((t) =>
     "<figure><blockquote>«" + esc(t.frase) + "»</blockquote><figcaption>" + esc(t.nombre) + (t.bebe ? ", mamá de " + esc(t.bebe) : "") + (t.tiene ? ' · <a href="historias.html#' + t.id + '">' + esc(C.T.voces_leer) + "</a>" : "") + "</figcaption></figure>").join("") + "</div>\n  </section>";
 
+
+
+  /* ---------- lecturas: guías que se leen en una ventana (pestaña Lecturas) ---------- */
+  const tipoL = (x) => slug(x.tipo).replace(/s$/, "");
+  const imgL = (x, clase) => x.foto ? '<span class="' + clase + '"><img src="' + esc(fotoURL(x.foto, 700)) + '" alt="' + esc(x.descripcion || "") + '" loading="lazy"></span>' : "";
+  function lectura(filas, C) {
+    const grupos = [];
+    filas.forEach((x) => { const t = tipoL(x), g = grupos[grupos.length - 1]; if (g && g.t === t && /^(lugar|tarjeta|barra|circulo)$/.test(t)) g.l.push(x); else grupos.push({ t, l: [x] }); });
+    const lineas = (txt) => String(txt || "").split(/\n/).map((v) => v.trim()).filter(Boolean);
+    let h = "";
+    const PUNTOS = { china: [90, 28], corea: [95.5, 24.5], japon: [98, 22], india: [85, 34], malasia: [93, 43], nigeria: [73, 38], mesoamerica: [51, 33], amazonia: [58.5, 43], "region-andina": [55.5, 46.5], guajira: [56.5, 38], patagonia: [57, 58] };
+    const punto = (t) => Object.keys(PUNTOS).find((k) => slug(t).indexOf(k) === 0) || "";
+    const lugares = (g) => {
+      const cols = []; g.l.forEach((y) => { let c = cols.find((k) => k.e === y.etiqueta); if (!c) cols.push((c = { e: y.etiqueta, l: [] })); c.l.push(y); });
+      return '<div class="l-lugares">' + cols.map((c) => "<div>" + (c.e ? '<span class="l-eti">' + esc(c.e) + "</span>" : "") + "<dl>" + c.l.map((y) => { const k = punto(y.titulo); return '<div class="l-lugar"' + (k ? ' data-punto="' + k + '" tabindex="0"' : "") + "><dt>" + esc(y.titulo).replace(/\s*(\([^)]*\))/, ' <small>$1</small>') + "</dt><dd>" + (y.subtitulo ? "<em>" + esc(y.subtitulo) + "</em>" : "") + (y.texto ? "<span>" + esc(y.texto) + "</span>" : "") + "</dd></div>"; }).join("") + "</dl></div>").join("") + "</div>";
+    };
+    const puntos = (g) => g.l.map((y) => punto(y.titulo)).filter(Boolean).map((k) => '<span class="l-punto" data-punto="' + k + '" style="left:' + PUNTOS[k][0] + "%;top:" + PUNTOS[k][1] + '%"></span>').join("");
+    let np = 0;
+    grupos.forEach((g, gi) => {
+      const x = g.l[0];
+      if (g.usado) return;
+      const sig = grupos[gi + 1];
+      if (g.t === "encabezado" && x.foto && sig && sig.t === "lugar") {
+        sig.usado = true;
+        h += '<section class="l-mundo"><h3>' + esc(x.titulo) + '</h3><div class="l-mundo-in"><figure><div class="l-mapa"><img src="' + esc(fotoURL(x.foto, 1200)) + '" alt="' + esc(x.descripcion || "") + '" loading="lazy">' + puntos(sig) + "</div>" + (x.texto ? "<figcaption>" + esc(x.texto) + "</figcaption>" : "") + "</figure>" + lugares(sig) + "</div></section>";
+        return;
+      }
+      if (g.t === "portada") h += '<header class="l-portada">' + imgL(x, "l-orbe") + '<div>' + (x.etiqueta ? '<span class="l-eti">' + esc(x.etiqueta) + "</span>" : "") + "<h2>" + esc(x.titulo) + "</h2>" + (x.subtitulo ? '<p class="l-sub">' + esc(x.subtitulo) + "</p>" : "") + "</div></header>";
+      else if (g.t === "encabezado") h += '<div class="l-enc">' + (x.etiqueta ? '<span class="l-eti">' + esc(x.etiqueta) + "</span>" : "") + "<h3>" + esc(x.titulo) + "</h3>" + (x.subtitulo ? '<p class="l-sub">' + esc(x.subtitulo) + "</p>" : "") + (x.texto ? "<p>" + esc(x.texto) + "</p>" : "") + "</div>";
+      else if (g.t === "principio") h += '<section class="l-principio' + (np++ % 2 ? " l-der" : "") + (["", " ef-fuego", "", " ef-vapor"][np] || "") + '">' + imgL(x, "l-orbe") + '<div>' + (x.etiqueta ? '<span class="l-eti">' + esc(x.etiqueta) + "</span>" : "") + "<h3>" + esc(x.titulo) + "</h3>" + (x.subtitulo ? '<p class="l-sub">' + esc(x.subtitulo) + "</p>" : "") + (x.texto ? '<ul class="l-pildoras">' + lineas(x.texto).map((v) => "<li>" + esc(v) + "</li>").join("") + "</ul>" : "") + "</div></section>";
+      else if (g.t === "lugar") { h += lugares(g); } else if (g.t === "tarjeta") h += '<div class="l-tarjetas">' + g.l.map((y) => '<article class="l-tarjeta"><div class="l-cab">' + imgL(y, "l-mini") + "<div><h4>" + esc(y.titulo) + "</h4>" + (y.subtitulo ? "<em>" + esc(y.subtitulo) + "</em>" : "") + "</div></div>" + (y.texto ? "<p>" + esc(y.texto) + "</p>" : "") + "</article>").join("") + "</div>";
+      else if (g.t === "barra") {
+        const max = Math.max(1, ...g.l.map((y) => parseFloat(String(y.valor).replace(",", ".")) || 0));
+        h += '<ul class="l-barras">' + g.l.map((y) => { const v = parseFloat(String(y.valor).replace(",", ".")) || 0; return '<li><div class="l-quien"><b>' + esc(y.titulo) + "</b>" + (y.subtitulo ? "<em>" + esc(y.subtitulo) + "</em>" : "") + '</div><div class="l-barra"><i style="--w:' + Math.max(18, Math.round((v / max) * 100)) + '%"><span>' + esc(y.dato) + "</span></i></div>" + (y.texto ? "<p>" + esc(y.texto) + "</p>" : "") + "</li>"; }).join("") + "</ul>";
+      } else if (g.t === "circulo") h += '<ul class="l-circulos">' + g.l.map((y) => "<li>" + imgL(y, "l-orbe") + "<span>" + esc(y.titulo) + "</span></li>").join("") + "</ul>";
+      else if (x.texto || x.titulo) h += '<div class="l-enc">' + (x.titulo ? "<h3>" + esc(x.titulo) + "</h3>" : "") + (x.texto ? "<p>" + esc(x.texto) + "</p>" : "") + "</div>";
+    });
+    return h;
+  }
 
   /* ---------- datos estructurados para Google (JSON-LD) ---------- */
   function datosGoogle(archivo, C, url, titulo, desc) {
@@ -182,7 +225,7 @@ ${(opc && opc.scripts) || ""}</body>
     "index.html": (C) => {
       const T = C.T, antes = C.serv.filter((s) => !s.afuera), despues = C.serv.filter((s) => s.afuera);
       const datos = { wa: C.num, servicios: Object.fromEntries(C.serv.map((s) => [s.id, { texto: s.texto, incluye: s.lista }])),
-        recursos: C.recs.filter((r) => r.enlace).map((r) => ({ titulo: r.titulo, enlace: descarga(r.enlace), etapa: r.etapa })),
+        recursos: C.recs.filter((r) => r.enlace || r.lectura).map((r) => ({ titulo: r.titulo, enlace: r.lectura ? "recursos.html#" + r.lectura : descarga(r.enlace), etapa: r.etapa })),
         t: Object.fromEntries(Object.keys(T).filter((k) => /^etapa_/.test(k)).map((k) => [k, T[k]])),
         m: Object.fromEntries(Object.keys(T).filter((k) => /^mensaje_/.test(k)).map((k) => [k, T[k]])) };
       return `<script type="application/json" id="datos-viaje">${JSON.stringify(datos).replace(/</g, "\\u003c")}</script>
@@ -296,10 +339,13 @@ ${(opc && opc.scripts) || ""}</body>
     "recursos.html": (C) => {
       const T = C.T, G = [["embarazo", T.recursos_embarazo], ["parto", T.recursos_parto], ["posparto", T.recursos_posparto], ["", T.recursos_cualquiera]];
       const tarjeta = (r) => placenta("<small>" + esc(r.tipo) + "</small><h3>" + esc(r.titulo) + "</h3>" + (r.descripcion ? '<p class="desc">' + esc(r.descripcion) + "</p>" : "") +
-        (r.enlace ? '<a class="btn" href="' + esc(descarga(r.enlace)) + '" target="_blank" rel="noopener">' + esc(r.boton || "Abrir") + "</a>" : '<span class="pronto">' + esc(T.recursos_pronto) + "</span>"));
+        (r.lectura ? '<a class="btn" href="#' + r.lectura + '" data-lectura="' + r.lectura + '">' + esc(r.boton || "Ver guía") + "</a>" :
+        r.enlace ? '<a class="btn" href="' + esc(descarga(r.enlace)) + '" target="_blank" rel="noopener">' + esc(r.boton || "Ver guía") + "</a>" : '<span class="pronto">' + esc(T.recursos_pronto) + "</span>"));
       let h = portal(esc(T.recursos_titulo), T.recursos_texto ? ps([T.recursos_texto]) : "", bolsaInicio("bolsa mini"), T.recursos_etiqueta) + '<section class="viaje recorrido" aria-label="Recursos">';
       G.forEach((g) => { const rs = C.recs.filter((r) => r.etapa === g[0]); if (rs.length) h += paso("<h2>" + esc(g[1]) + '</h2><div class="placentas">' + rs.map(tarjeta).join("") + "</div>"); });
-      return h + nace(esc(T.recursos_cierre_titulo), esc(T.recursos_cierre_texto), btnWA(C, "recursos", T.recursos_cierre_boton)) + "</section>";
+      const tpl = C.recs.filter((r) => r.lectura).map((r) => '<template data-lectura="' + r.lectura + '">' + lectura(C.lect[r.lectura], C) + '<div class="l-fin">' + btnWA(C, "recursos", T.recursos_cierre_boton) + "</div></template>").join("");
+      return h + nace(esc(T.recursos_cierre_titulo), esc(T.recursos_cierre_texto), btnWA(C, "recursos", T.recursos_cierre_boton)) + "</section>" + tpl +
+        (tpl ? '<dialog id="lectura" aria-label="Guía"><button class="lector-x" type="button" aria-label="Cerrar">✕</button><div class="lectura-in"></div></dialog>' : "");
     },
 
     "preguntas.html": (C) => {
