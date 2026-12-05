@@ -129,7 +129,7 @@
     const nav = NAV.map((n) => '<a href="' + n[0] + '"' + (n[0] === archivo ? ' aria-current="page"' : "") + ">" + n[1] + "</a>").join("");
     const wp = esc(C.wa(C.msg(k)));
     const url = SITIO + "/" + (archivo === "index.html" ? "" : archivo);
-    const curva = archivo === "sobre-mi.html" ? 34 : /historias|recursos|preguntas/.test(archivo) ? 30 : 0;
+    const curva = /sobre-mi|historias|recursos|preguntas/.test(archivo) ? "ola" : 0;
     return `<!DOCTYPE html>
 <html lang="es">
 <head>

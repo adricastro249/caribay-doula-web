@@ -479,3 +479,15 @@ p,li,figcaption,.intro,.res,.largo{text-wrap:pretty}
   .burbuja summary{font-size:clamp(18px,5.2vw,22px)}
   .donde .op{padding:13px 20px}
 }
+
+/* recorrido en zigzag: el cordón va de un lado al otro (Sobre mí, Historias, Recursos, Preguntas) */
+.recorrido>.paso{padding-bottom:clamp(110px,11vw,180px)}
+.recorrido>.paso:nth-of-type(even){grid-template-columns:1fr clamp(48px,6vw,90px)}
+.recorrido>.paso:nth-of-type(even)>.nudo{grid-column:2;grid-row:1}
+.recorrido>.paso:nth-of-type(even)>div{grid-column:1;grid-row:1}
+@media(min-width:701px){
+  .recorrido>.paso:nth-of-type(even)>div{text-align:right}
+  .recorrido>.paso:nth-of-type(even) p{margin-left:auto}
+  .recorrido>.paso:nth-of-type(even) .placentas,.recorrido>.paso:nth-of-type(even) .burbujas{justify-content:flex-end}
+  .recorrido>.paso:nth-of-type(even) .burbuja[open] summary,.recorrido>.paso:nth-of-type(even) .burbuja p{text-align:left}
+}

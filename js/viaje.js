@@ -88,6 +88,16 @@ function cordon() {
     d += " C" + (om[0] - 46 * u).toFixed(1) + " " + (om[1] + 4 * u).toFixed(1) + " " + (om[0] - 34 * u).toFixed(1) + " " + (om[1] + 50 * u).toFixed(1) + " " + (om[0] - 18 * u).toFixed(1) + " " + (om[1] + 84 * u).toFixed(1);
     pts[0] = [om[0] - 18 * u, om[1] + 84 * u];
     for (let i = 1; i < pts.length; i++) {
+      if (main.dataset.curva === "ola" && i > 1) {
+        // baja por su lado hasta que termina el texto y en el espacio libre da la vuelta hacia el otro lado
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+        const caja = paradas[i - 2].closest(".paso"), cont = caja && caja.querySelector(":scope>div");
+        let yb = cont ? cont.getBoundingClientRect().bottom - m.top + 18 : y0;
+        if (!(yb > y0) || yb > y1 - 50) yb = y0 + (y1 - y0) * .5;
+        const k = (y1 - yb) * .62;
+        d += " L" + x0.toFixed(1) + " " + yb.toFixed(1) + " C" + x0.toFixed(1) + " " + (yb + k).toFixed(1) + " " + x1.toFixed(1) + " " + (y1 - k).toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1);
+        continue;
+      }
       const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], dy = (y1 - y0) * (i === 1 ? .6 : .5), lado = (i % 2 ? 1 : -1) * (main.dataset.curva && i > 1 ? +main.dataset.curva : Math.min(W * .16, 200));
       d += " C" + (x0 + (i === 1 ? dy * .353 : lado)).toFixed(1) + " " + (y0 + dy).toFixed(1) + " " + (x1 - lado).toFixed(1) + " " + (y1 - dy).toFixed(1) + " " + x1.toFixed(1) + " " + y1.toFixed(1);
     }
